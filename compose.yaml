@@ -1,14 +1,13 @@
 services:
   reprise:
-    build: .
+    image: ghcr.io/joshfinnie/reprise:latest
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
+    env_file: .env
     environment:
-      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:?set SPOTIFY_CLIENT_ID}
-      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:?set SPOTIFY_CLIENT_SECRET}
-      REPRISE_BASE_URL: ${REPRISE_BASE_URL:-http://127.0.0.1:8080}
-      REPRISE_ALLOWED_USERS: ${REPRISE_ALLOWED_USERS:-}
+      REPRISE_ADDR: 0.0.0.0:8080
+      REPRISE_DB: /data/reprise.db
     volumes:
       - data:/data
 

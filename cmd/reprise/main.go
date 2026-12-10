@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -28,9 +29,16 @@ Usage:
   reprise serve                        run the web server and Spotify poller
   reprise import -user NAME FILE...    import Spotify or Last.fm exports
   reprise users                        list accounts on this server
+  reprise backup FILE                  copy the database to FILE, safe while serving;
+                                       use - to write the copy to standard output
+  reprise version                      print the version
 
-Configuration is read from the environment and from a .env file in the\ncurrent directory; see README.md.
+Configuration is read from the environment and from a .env file in the
+current directory. See docs/configuration.md.
 `
+
+// version is set at build time with -ldflags "-X main.version=v1.2.3".
+var version = "dev"
 
 func main() {
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: logLevel()}))
@@ -53,6 +61,11 @@ func main() {
 		err = importCmd(ctx, os.Args[2:])
 	case "users":
 		err = usersCmd(ctx)
+	case "backup":
+		err = backupCmd(ctx, os.Args[2:])
+	case "version", "--version":
+		fmt.Println("reprise", version)
+		return
 	case "-h", "--help", "help":
 		fmt.Print(usage)
 		return
@@ -105,7 +118,7 @@ func serve(ctx context.Context, log *slog.Logger) error {
 
 	errc := make(chan error, 1)
 	go func() {
-		log.Info("listening", "addr", cfg.Addr, "url", cfg.BaseURL.String(), "poll_interval", cfg.PollInterval)
+		log.Info("listening", "version", version, "addr", cfg.Addr, "url", cfg.BaseURL.String(), "poll_interval", cfg.PollInterval)
 		errc <- httpServer.ListenAndServe()
 	}()
 
@@ -216,4 +229,42 @@ func housekeeping(ctx context.Context, db *store.Store, log *slog.Logger) {
 		case <-t.C:
 		}
 	}
+}
+
+func backupCmd(ctx context.Context, args []string) error {
+	if len(args) != 1 {
+		return errors.New("usage: reprise backup FILE")
+	}
+	cfg, err := config.Load(false)
+	if err != nil {
+		return err
+	}
+	db, err := store.Open(ctx, cfg.DatabasePath)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	if args[0] != "-" {
+		if err := db.Backup(ctx, args[0]); err != nil {
+			return err
+		}
+		fmt.Println("Backed up", cfg.DatabasePath, "to", args[0])
+		return nil
+	}
+	dir, err := os.MkdirTemp("", "reprise-backup-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	tmp := filepath.Join(dir, "reprise.db")
+	if err := db.Backup(ctx, tmp); err != nil {
+		return err
+	}
+	f, err := os.Open(tmp)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	_, err = io.Copy(os.Stdout, f)
+	return err
 }

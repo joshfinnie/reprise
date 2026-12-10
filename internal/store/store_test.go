@@ -373,3 +373,30 @@ func TestSpotifyScopeAndNowPlayingFlag(t *testing.T) {
 		t.Fatalf("account = %+v", acct)
 	}
 }
+
+func TestBackup(t *testing.T) {
+	ctx := context.Background()
+	s, u := newTestStore(t)
+	if _, err := s.AddPlays(ctx, u.ID, []Play{{Artist: "Low", Track: "Lullaby", StartedAt: time.Now().Add(-time.Hour), Source: SourceSpotify}}); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "backup.db")
+	if err := s.Backup(ctx, path); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Backup(ctx, path); err == nil {
+		t.Fatal("overwrote an existing backup")
+	}
+	info, _ := os.Stat(path)
+	if info.Mode().Perm() != 0o600 {
+		t.Fatalf("backup mode = %o, want 600", info.Mode().Perm())
+	}
+	copy, err := Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer copy.Close()
+	if n, _ := copy.PlayCount(ctx, u.ID, time.Time{}); n != 1 {
+		t.Fatalf("backup has %d plays, want 1", n)
+	}
+}

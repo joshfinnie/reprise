@@ -7,7 +7,7 @@ run:
 	go run ./cmd/reprise serve
 
 build:
-	go build -o reprise ./cmd/reprise
+	go build -ldflags "-X main.version=$$(git describe --tags --always --dirty 2>/dev/null || echo dev)" -o reprise ./cmd/reprise
 
 test:
 	go test -race ./...
