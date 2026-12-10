@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "internal/web/templates/layout.html"
+        ],
+        "createdAt": "2026-12-10T20:36:51.796Z",
+        "reason": "Claude: computed ratios from app.css tokens all pass AA (muted 5.61/6.93, links 6.57/6.39 light/dark); hook cannot resolve CSS vars"
+      }
+    ]
+  }
+}

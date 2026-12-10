@@ -1,0 +1,12 @@
+{{define "content"}}
+<section class="landing">
+  <h1 class="display">Keep every song you play.</h1>
+  <p class="lede">Reprise saves your Spotify listening history throughout the day and keeps it in a database you own. Import your past years from Spotify or Last.fm, and send plays from other players too.</p>
+  <a class="button" href="/auth/login">Connect Spotify</a>
+  <p class="consent">Connecting lets this server read your Spotify user ID, display name, and recently played tracks, and store them here to build your listening history. The person who runs this server is responsible for that data, not Spotify. You can download or delete everything from Settings at any time.</p>
+  <details class="fineprint">
+    <summary>Setting up this server?</summary>
+    <p>In your Spotify app settings, add this redirect URI: <code>{{.Data}}</code>. Personal Spotify apps work for the app owner plus up to five people added under User Management, and the owner needs Spotify Premium.</p>
+  </details>
+</section>
+{{end}}

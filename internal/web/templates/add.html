@@ -1,0 +1,66 @@
+{{define "content"}}
+{{with .Data}}
+<div class="add">
+  <section class="add-main">
+    <h1>Add a play</h1>
+    <p class="intro">For music you heard away from Spotify: a record, the radio, a show.</p>
+    {{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
+    {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+
+    <form class="add-form" method="post" action="/add" autocomplete="off">
+      <div class="song-search" data-song-search hidden>
+        <label for="song-q">Find a song</label>
+        <div class="combo">
+          <input id="song-q" type="search" placeholder="Artist or song title" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="song-results" spellcheck="false">
+          <ul id="song-results" class="song-results" role="listbox" aria-label="Matching songs" hidden></ul>
+        </div>
+        <p class="hint" data-search-status aria-live="polite"></p>
+      </div>
+
+      <div class="picked" data-picked{{if not .Form.SpotifyID}} hidden{{end}}>
+        {{if .Form.ImageURL}}<img src="{{.Form.ImageURL}}" alt="" width="56" height="56">{{else}}<span class="art-blank" aria-hidden="true"></span>{{end}}
+        <span class="picked-text">
+          <span class="name">{{.Form.Track}}</span>
+          <span class="by">{{.Form.Artist}}{{if .Form.Album}}, {{.Form.Album}}{{end}}</span>
+        </span>
+      </div>
+
+      <div class="fields">
+        <label for="artist">Artist</label>
+        <input id="artist" name="artist" value="{{.Form.Artist}}" required maxlength="300">
+        <label for="track">Track</label>
+        <input id="track" name="track" value="{{.Form.Track}}" required maxlength="300">
+        <label for="album">Album <span class="optional">optional</span></label>
+        <input id="album" name="album" value="{{.Form.Album}}" maxlength="300">
+      </div>
+      <input type="hidden" name="spotify_id" value="{{.Form.SpotifyID}}">
+      <input type="hidden" name="artist_spotify_id" value="{{.Form.ArtistSpotifyID}}">
+      <input type="hidden" name="album_spotify_id" value="{{.Form.AlbumSpotifyID}}">
+      <input type="hidden" name="image_url" value="{{.Form.ImageURL}}">
+      <input type="hidden" name="duration_ms" value="{{if .Form.DurationMs}}{{.Form.DurationMs}}{{end}}">
+
+      <fieldset class="when">
+        <legend>When did it start?</legend>
+        <label class="choice"><input type="radio" name="when" value="now"{{if ne .Form.When "earlier"}} checked{{end}}> Just now</label>
+        <label class="choice"><input type="radio" name="when" value="earlier"{{if eq .Form.When "earlier"}} checked{{end}}> Earlier</label>
+        <label for="at" class="visually-hidden">Start time</label>
+        <input id="at" type="datetime-local" name="at" value="{{.Form.At}}" max="{{.Now}}">
+      </fieldset>
+
+      <button class="button" type="submit">Add play</button>
+    </form>
+  </section>
+
+  {{if or .Recent .NowPlaying}}
+  <section class="recent add-recent" aria-labelledby="recent-title">
+    <div class="section-head">
+      <h2 id="recent-title">Recently played</h2>
+      {{template "spotify-logo"}}
+    </div>
+    {{template "now-playing" .NowPlaying}}
+    {{template "recent-list" .Recent}}
+  </section>
+  {{end}}
+</div>
+{{end}}
+{{end}}

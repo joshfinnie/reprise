@@ -1,0 +1,98 @@
+{{define "content"}}
+{{with .Data}}
+<div class="settings">
+  <h1>Settings</h1>
+  {{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
+
+  <section id="import">
+    <h2>Import your history</h2>
+    <p>Spotify's API only shows your last 50 plays, so older listening has to come from an export.</p>
+    <ul class="sources">
+      <li><strong>Spotify:</strong> request <em>Extended streaming history</em> from <a href="https://www.spotify.com/account/privacy/">your Spotify privacy settings</a>. It takes a few days to arrive. Upload the zip as-is.</li>
+      <li><strong>Last.fm:</strong> export your scrobbles as CSV with <a href="https://lastfm.ghan.nl/export/">lastfm.ghan.nl</a> or <a href="https://benjaminbenben.com/lastfm-to-csv/">lastfm-to-csv</a>.</li>
+    </ul>
+    <p>Plays that are already stored are skipped, so importing overlapping files is safe.</p>
+    {{if .ImportError}}<p class="error" role="alert">{{.ImportError}}</p>{{end}}
+    {{with .ImportResult}}
+    <p class="notice" role="status">Added {{plural .Added "play"}} from {{plural (len .Files) "file"}}. {{num .Read}} read, {{num .Skipped}} skipped as too short, private, or not music.</p>
+    {{end}}
+    <form class="upload" method="post" action="/import" enctype="multipart/form-data">
+      <label for="files">Export files (.zip, .json, or .csv)</label>
+      <input id="files" name="files" type="file" multiple accept=".zip,.json,.csv" required>
+      <button class="button" type="submit">Import</button>
+    </form>
+  </section>
+
+  <section id="token">
+    <h2>Scrobble from other players</h2>
+    <p>Players that support ListenBrainz or a custom Last.fm server, like Navidrome, Jellyfin, Pano Scrobbler, or Web Scrobbler, can send plays here.</p>
+    <dl class="endpoints">
+      <dt>ListenBrainz URL</dt>
+      <dd><code>{{.ListenBrainzURL}}</code></dd>
+      <dt>Last.fm API URL</dt>
+      <dd><code>{{.LastfmURL}}</code></dd>
+      <dt>Username</dt>
+      <dd><code>{{$.User.Username}}</code></dd>
+      <dt>Token or password</dt>
+      <dd><code class="secret">{{$.User.APIToken}}</code></dd>
+    </dl>
+    <form method="post" action="/settings/token">
+      <button class="button quiet" type="submit">Create a new token</button>
+      <span class="hint">The current token stops working right away.</span>
+    </form>
+  </section>
+
+  <section id="now-playing">
+    <h2>Now playing</h2>
+    <p>When a player that scrobbles here starts a song, it shows at the top of Recently played until it ends.</p>
+    {{if and .SpotifyNowPlaying .NowPlayingAllowed}}
+    <p>Reprise also checks Spotify {{.CheckEvery}} for what you're playing.</p>
+    <form method="post" action="/settings/now-playing">
+      <input type="hidden" name="on" value="0">
+      <button class="button quiet" type="submit">Stop checking Spotify</button>
+    </form>
+    {{else if .SpotifyNowPlaying}}
+    <p class="error">Spotify hasn't given Reprise permission to see what you're playing. Allow it on Spotify, or turn this off.</p>
+    <div class="actions">
+      <a class="button" href="/auth/login?scope=now-playing">Allow on Spotify</a>
+      <form method="post" action="/settings/now-playing">
+        <input type="hidden" name="on" value="0">
+        <button class="button quiet" type="submit">Turn off</button>
+      </form>
+    </div>
+    {{else}}
+    <p>Reprise can also check Spotify {{.CheckEvery}} for what you're playing. Spotify will ask you to allow one more permission, and the checks use more of this server's shared Spotify request limit.</p>
+    <form method="post" action="/settings/now-playing">
+      <input type="hidden" name="on" value="1">
+      <button class="button" type="submit">Show what I'm playing on Spotify</button>
+    </form>
+    {{end}}
+  </section>
+
+  <section id="timezone">
+    <h2>Time zone</h2>
+    <p>Charts and the recent plays list use this time zone.{{if not .TimezoneChosen}} It follows your browser until you save one here.{{end}}</p>
+    <form class="inline" method="post" action="/settings/timezone">
+      <label for="tz" class="visually-hidden">Time zone</label>
+      <input id="tz" name="timezone" list="tz-list" value="{{.Timezone}}" autocomplete="off" spellcheck="false" required>
+      <datalist id="tz-list">{{range .Timezones}}<option value="{{.}}">{{end}}</datalist>
+      <button class="button quiet" type="submit">Save time zone</button>
+      <button class="linkish" type="button" data-detect-tz hidden>Use this device's time zone</button>
+    </form>
+  </section>
+
+  <section id="data">
+    <h2>Your data</h2>
+    <p>Download every play as a CSV file. You can import it into any Reprise server.</p>
+    <p><a class="button quiet" href="/export.csv">Download your plays</a></p>
+    <h3>Delete your account</h3>
+    <p>This disconnects Spotify and permanently deletes your listening history, scrobble token, and sign-in from this server. To also remove this app from your Spotify account, open <a href="https://www.spotify.com/account/apps/">Manage apps</a> on spotify.com and select Remove access. If you remove access there first, this server deletes your account automatically within four days.</p>
+    {{if .DeleteError}}<p class="error" role="alert">{{.DeleteError}}</p>{{end}}
+    <form class="delete" method="post" action="/account/delete">
+      <label class="check"><input type="checkbox" name="confirm" value="delete" required> I understand that my listening history on this server will be deleted.</label>
+      <button class="button danger" type="submit">Delete my account</button>
+    </form>
+  </section>
+</div>
+{{end}}
+{{end}}

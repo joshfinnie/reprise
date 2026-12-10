@@ -1,0 +1,109 @@
+{{define "content"}}
+{{with .Data}}
+{{if not .DeletesOn.IsZero}}
+<section class="alert" role="alert">
+  <h2>Spotify access was removed</h2>
+  <p>This account will be deleted from this server on {{.DeletesOn.Format "Monday, January 2"}}, as Spotify's terms require. Reconnect Spotify before then to keep it, or download your plays first.</p>
+  <p class="alert-actions"><a class="button" href="/auth/login">Reconnect Spotify</a> <a class="button quiet" href="/export.csv">Download your plays</a></p>
+</section>
+{{end}}
+
+<section class="overview">
+  <div class="overview-head">
+    <h1 class="display">{{plural .Total "play"}} <span class="display-sub">{{.Range.Phrase}}</span></h1>
+    <nav class="ranges" aria-label="Time range">
+      {{range $i, $r := .Ranges}}
+      <a href="/?range={{$r.Key}}" aria-keyshortcuts="{{inc $i}}"{{if eq $r.Key $.Data.Range.Key}} aria-current="page"{{end}}>{{$r.Label}}</a>
+      {{end}}
+    </nav>
+  </div>
+
+  <figure class="chart">
+    <ol class="bars" style="--bars: {{len .Chart.Bars}}" aria-label="Plays per {{.Chart.Unit}}, {{.Chart.From}} to {{.Chart.To}}">
+      {{range .Chart.Bars}}<li class="bar{{if .Current}} current{{end}}{{if eq .Count 0}} zero{{end}}" data-label="{{.Label}}"><span class="fill" style="--h: {{pctf .Height}}%"></span><span class="visually-hidden">{{.Label}}</span>{{if .Tick}}<span class="tick{{if .Minor}} minor{{end}}" aria-hidden="true">{{.Tick}}</span>{{end}}</li>{{end}}
+    </ol>
+    <figcaption>
+      <span class="readout" data-summary="{{.Chart.Summary}}">{{.Chart.Summary}}</span>
+      <span class="key"><span class="swatch" aria-hidden="true"></span>{{.Chart.Current}}</span>
+    </figcaption>
+  </figure>
+
+  <p class="sync">
+    {{if not .DeletesOn.IsZero}}Spotify syncing is off for this account.
+    {{else if not .PausedTill.IsZero}}<span class="sync-error">Spotify syncing is paused until {{.PausedTill.Format "Jan 2 at 3:04 PM"}} because this app reached Spotify's request limit.</span>
+    {{else if .PollError}}<span class="sync-error">The last Spotify sync failed. {{.PollError}}</span>
+    {{else if .LastPolled.IsZero}}Waiting for the first Spotify sync.
+    {{else}}Synced with Spotify {{since .LastPolled}}.{{end}}
+  </p>
+  {{if and .Since (gt .Total 0)}}<p class="history-note">Your history here starts on {{.Since}}. <a href="/settings#import">Import your Spotify or Last.fm history</a> to fill in the years before that.</p>{{end}}
+</section>
+
+<div class="lists">
+{{if eq .Total 0}}
+<section class="empty">
+  <h2>Nothing here yet</h2>
+  <p>New Spotify plays show up within about 15 minutes. To fill in your past listening, <a href="/settings#import">import your Spotify or Last.fm history</a>.</p>
+</section>
+{{else}}
+<section class="tops" aria-labelledby="tops-title">
+  <div class="section-head">
+    <h2 id="tops-title">Most played</h2>
+    {{template "spotify-logo"}}
+  </div>
+  <div class="top-grid">
+    <div class="top">
+      <h3>Artists</h3>
+      <ol>
+        {{$max := peak .Artists}}
+        {{range .Artists}}
+        <li style="--share: {{pct .Plays $max}}">
+          <span class="name" title="{{.Name}}">{{if .SpotifyURL}}<a href="{{.SpotifyURL}}">{{.Name}}</a>{{else}}{{.Name}}{{end}}</span>
+          <span class="count">{{num .Plays}}</span>
+        </li>
+        {{end}}
+      </ol>
+    </div>
+    <div class="top">
+      <h3>Albums</h3>
+      <ol class="with-art">
+        {{$max := peak .Albums}}
+        {{range .Albums}}
+        <li style="--share: {{pct .Plays $max}}">
+          {{if .ImageURL}}{{if .SpotifyURL}}<a class="art" href="{{.SpotifyURL}}" tabindex="-1" aria-hidden="true">{{end}}<img src="{{.ImageURL}}" alt="" width="40" height="40" loading="lazy">{{if .SpotifyURL}}</a>{{end}}{{else}}<span class="art-blank" aria-hidden="true"></span>{{end}}
+          <span class="name" title="{{.Name}}, {{.Artist}}">{{if .SpotifyURL}}<a href="{{.SpotifyURL}}">{{.Name}}</a>{{else}}{{.Name}}{{end}}<span class="by">{{if .ArtistSpotifyURL}}<a href="{{.ArtistSpotifyURL}}">{{.Artist}}</a>{{else}}{{.Artist}}{{end}}</span></span>
+          <span class="count">{{num .Plays}}</span>
+        </li>
+        {{else}}
+        <li class="none">No album details for these plays.</li>
+        {{end}}
+      </ol>
+    </div>
+    <div class="top">
+      <h3>Tracks</h3>
+      <ol class="two-line">
+        {{$max := peak .Tracks}}
+        {{range .Tracks}}
+        <li style="--share: {{pct .Plays $max}}">
+          <span class="name" title="{{.Name}}, {{.Artist}}">{{if .SpotifyURL}}<a href="{{.SpotifyURL}}">{{.Name}}</a>{{else}}{{.Name}}{{end}}<span class="by">{{if .ArtistSpotifyURL}}<a href="{{.ArtistSpotifyURL}}">{{.Artist}}</a>{{else}}{{.Artist}}{{end}}</span></span>
+          <span class="count">{{num .Plays}}</span>
+        </li>
+        {{end}}
+      </ol>
+    </div>
+  </div>
+</section>
+{{end}}
+
+{{if or .Recent .NowPlaying}}
+<section class="recent" aria-labelledby="recent-title">
+  <div class="section-head">
+    <h2 id="recent-title">Recently played</h2>
+    {{template "spotify-logo"}}
+  </div>
+  {{template "now-playing" .NowPlaying}}
+  {{template "recent-list" .Recent}}
+</section>
+{{end}}
+</div>
+{{end}}
+{{end}}

@@ -1,0 +1,16 @@
+services:
+  reprise:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:?set SPOTIFY_CLIENT_ID}
+      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:?set SPOTIFY_CLIENT_SECRET}
+      REPRISE_BASE_URL: ${REPRISE_BASE_URL:-http://127.0.0.1:8080}
+      REPRISE_ALLOWED_USERS: ${REPRISE_ALLOWED_USERS:-}
+    volumes:
+      - data:/data
+
+volumes:
+  data:

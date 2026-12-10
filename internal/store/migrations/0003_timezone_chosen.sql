@@ -1,0 +1,1 @@
+ALTER TABLE users ADD COLUMN timezone_chosen INTEGER NOT NULL DEFAULT 0;

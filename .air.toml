@@ -1,0 +1,16 @@
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  cmd = "go build -o ./tmp/reprise ./cmd/reprise"
+  entrypoint = ["./tmp/reprise", "serve"]
+  include_ext = ["go", "html", "css", "js", "svg", "sql"]
+  exclude_dir = ["tmp", ".git", ".github"]
+  exclude_regex = ["_test\\.go$"]
+  delay = 200
+  send_interrupt = true
+  kill_delay = "5s"
+  stop_on_error = true
+
+[misc]
+  clean_on_exit = true

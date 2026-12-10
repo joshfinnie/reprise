@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{.Title}}{{if ne .Title "Reprise"}} · Reprise{{end}}</title>
+<link rel="preload" href="/static/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{asset "app.css"}}">
+<link rel="icon" href="{{asset "icon.svg"}}" type="image/svg+xml">
+<script src="{{asset "app.js"}}" defer></script>
+</head>
+<body{{with .User}}{{if not .TimezoneChosen}} data-detect-timezone="{{.Timezone}}"{{end}}{{end}}>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <a class="wordmark" href="/">reprise</a>
+  {{if .User}}
+  <nav class="account">
+    <a href="/add">Add a play</a>
+    <a href="/settings">Settings</a>
+    <form method="post" action="/auth/logout"><button class="linkish" type="submit">Sign out</button></form>
+  </nav>
+  {{end}}
+</header>
+<main id="main" tabindex="-1">
+{{template "content" .}}
+</main>
+<footer class="colophon">
+  <p>Your plays live in your own database. <a href="https://github.com/joshfinnie/reprise">Source on GitHub</a></p>
+</footer>
+</body>
+</html>
+{{define "spotify-logo"}}<a class="spotify-attribution" href="https://open.spotify.com/"><picture><source srcset="{{asset "spotify-logo-white.svg"}}" media="(prefers-color-scheme: dark)"><img src="{{asset "spotify-logo-black.svg"}}" alt="Spotify" width="88" height="24"></picture></a>{{end}}
+{{define "recent-list"}}{{$day := ""}}
+<ul>
+  {{range .}}
+  {{if ne .Day $day}}{{$day = .Day}}<li class="day">{{.Day}}</li>{{end}}
+  <li class="play">
+    <time datetime="{{.StartedAt.UTC.Format "2006-01-02T15:04:05Z"}}">{{.Local}}</time>
+    <span class="name">{{if .TrackSpotifyURL}}<a href="{{.TrackSpotifyURL}}">{{.Track}}</a>{{else}}{{.Track}}{{end}}</span>
+    <span class="by">{{if .ArtistSpotifyURL}}<a href="{{.ArtistSpotifyURL}}">{{.Artist}}</a>{{else}}{{.Artist}}{{end}}{{if .Album}}, {{if .AlbumSpotifyURL}}<a href="{{.AlbumSpotifyURL}}">{{.Album}}</a>{{else}}{{.Album}}{{end}}{{end}}</span>
+  </li>
+  {{end}}
+</ul>{{end}}
+{{define "now-playing"}}<div class="now-playing" data-now-playing{{if not .}} hidden{{end}}>{{with .}}
+  <span class="now-label"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>Now</span>
+  <span class="name"><span class="visually-hidden">Playing now: </span>{{if .TrackURL}}<a href="{{.TrackURL}}">{{.Track}}</a>{{else}}{{.Track}}{{end}}</span>
+  <span class="by">{{if .ArtistURL}}<a href="{{.ArtistURL}}">{{.Artist}}</a>{{else}}{{.Artist}}{{end}}{{if .Album}}, {{if .AlbumURL}}<a href="{{.AlbumURL}}">{{.Album}}</a>{{else}}{{.Album}}{{end}}{{end}}</span>
+{{end}}</div>{{end}}
