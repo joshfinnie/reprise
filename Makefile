@@ -1,4 +1,4 @@
-.PHONY: dev run build test lint fmt docker
+.PHONY: dev run build test lint fmt docker post
 
 dev:
 	go tool air
@@ -21,3 +21,6 @@ fmt:
 
 docker:
 	docker build -t reprise .
+
+post:
+	@go run ./cmd/reprise post $(if $(ACCOUNT),-user $(ACCOUNT)) $(if $(PERIOD),-period $(PERIOD)) $(if $(LIMIT),-limit $(LIMIT))

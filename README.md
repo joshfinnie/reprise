@@ -64,6 +64,7 @@ make dev    # run the server, rebuilding on every change (uses air)
 make test   # go test -race ./...
 make lint   # gofmt check and go vet
 make build  # builds ./reprise
+make post   # prints your top 5 artists of the past week to share; PERIOD=, LIMIT=, ACCOUNT= override
 ```
 
 The web tests run sign-in, syncing, search, and the dashboard against a fake Spotify server, so you don't need Spotify credentials to work on Reprise. [docs/releasing.md](docs/releasing.md) covers publishing a new version.
