@@ -38,6 +38,7 @@ The same binary has a few commands besides `serve`. They use the same settings, 
 | `reprise users` | Lists the accounts on this server. |
 | `reprise import -user NAME FILE...` | Imports Spotify or Last.fm exports into an account. See [importing.md](importing.md). |
 | `reprise backup FILE` | Copies the database to `FILE`, or to standard output with `-`. Safe while the server runs. See [deploy.md](deploy.md#backups). |
+| `reprise post [-user NAME] [-period 7day] [-limit 5]` | Prints your top artists as one line to share, like `♫ My Top 5 played artists in the past week: A (19), B (14), C (9), D (5), & E (4). Via #Reprise ♫`. Periods are rolling windows ending now: `7day`, `1month`, `3month`, `6month`, `12month`, or `overall`. `-user` can be left out when the server has one account. |
 | `reprise version` | Prints the version. |
 
 With Docker, run them inside the container, for example `docker compose exec reprise reprise users`.

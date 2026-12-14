@@ -18,6 +18,7 @@ import (
 	"github.com/joshfinnie/reprise/internal/config"
 	"github.com/joshfinnie/reprise/internal/importer"
 	"github.com/joshfinnie/reprise/internal/poller"
+	"github.com/joshfinnie/reprise/internal/social"
 	"github.com/joshfinnie/reprise/internal/spotify"
 	"github.com/joshfinnie/reprise/internal/store"
 	"github.com/joshfinnie/reprise/internal/web"
@@ -29,6 +30,8 @@ Usage:
   reprise serve                        run the web server and Spotify poller
   reprise import -user NAME FILE...    import Spotify or Last.fm exports
   reprise users                        list accounts on this server
+  reprise post [-user NAME] [-period 7day] [-limit 5]
+                                       print your top artists as a line to share
   reprise backup FILE                  copy the database to FILE, safe while serving;
                                        use - to write the copy to standard output
   reprise version                      print the version
@@ -63,6 +66,8 @@ func main() {
 		err = usersCmd(ctx)
 	case "backup":
 		err = backupCmd(ctx, os.Args[2:])
+	case "post":
+		err = postCmd(ctx, os.Args[2:])
 	case "version", "--version":
 		fmt.Println("reprise", version)
 		return
@@ -204,6 +209,63 @@ func usersCmd(ctx context.Context) error {
 	for _, u := range users {
 		fmt.Printf("%s\t%s\n", u.Username, u.DisplayName)
 	}
+	return nil
+}
+
+func postCmd(ctx context.Context, args []string) error {
+	fs := flag.NewFlagSet("post", flag.ExitOnError)
+	username := fs.String("user", "", "account to summarize; optional when the server has one account")
+	periodKey := fs.String("period", "7day", "7day, 1month, 3month, 6month, 12month, or overall")
+	limit := fs.Int("limit", 5, "number of artists, 1 to 50")
+	fs.Parse(args)
+	if fs.NArg() > 0 {
+		return errors.New("usage: reprise post [-user NAME] [-period 7day] [-limit 5]")
+	}
+	period, err := social.PeriodFor(*periodKey)
+	if err != nil {
+		return err
+	}
+	if *limit < 1 || *limit > 50 {
+		return errors.New("-limit must be between 1 and 50")
+	}
+	cfg, err := config.Load(false)
+	if err != nil {
+		return err
+	}
+	db, err := store.Open(ctx, cfg.DatabasePath)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	var u store.User
+	if *username != "" {
+		u, err = db.UserByUsername(ctx, *username)
+		if errors.Is(err, store.ErrNotFound) {
+			return fmt.Errorf("no user named %q; run `reprise users` to see the accounts", *username)
+		}
+		if err != nil {
+			return err
+		}
+	} else {
+		users, err := db.Users(ctx)
+		if err != nil {
+			return err
+		}
+		if len(users) != 1 {
+			return fmt.Errorf("this server has %d accounts; pick one with -user (see `reprise users`)", len(users))
+		}
+		u = users[0]
+	}
+
+	artists, err := db.TopArtists(ctx, u.ID, period.Since(time.Now()), *limit)
+	if err != nil {
+		return err
+	}
+	if len(artists) == 0 {
+		return fmt.Errorf("%s has no plays %s", u.Username, period.Phrase)
+	}
+	fmt.Println(social.Post(artists, period))
 	return nil
 }
 
